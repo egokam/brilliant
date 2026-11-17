@@ -8,6 +8,7 @@ from pathlib import Path
 
 from PIL import Image
 
+from bot.services.board_photo import rectify_board_photo
 from bot.services.board_recognition import RecognitionError
 
 
@@ -24,6 +25,35 @@ class FenshotBoardModel:
             raise RecognitionError("The local screenshot-recognition script is missing. Reinstall the project files and retry.")
 
     def recognize(self, image: Image.Image) -> tuple[str, float]:
+        reads: list[tuple[str, float]] = []
+        errors: list[RecognitionError] = []
+        candidates = [image]
+        rectified = rectify_board_photo(image)
+        if rectified is not None:
+            candidates.append(rectified)
+
+        for candidate in candidates:
+            try:
+                reads.append(self._recognize_one(candidate))
+            except RecognitionError as exc:
+                errors.append(exc)
+
+        if not reads:
+            raise errors[-1]
+
+        reads.sort(key=lambda result: result[1], reverse=True)
+        best = reads[0]
+        if any(
+            placement != best[0] and confidence >= best[1] - 0.08
+            for placement, confidence in reads[1:]
+        ):
+            raise RecognitionError(
+                "The photo gives two different board readings with similar confidence. "
+                "Please send a closer, straighter photo so I don't analyze the wrong position."
+            )
+        return f"{best[0]} w - - 0 1", best[1]
+
+    def _recognize_one(self, image: Image.Image) -> tuple[str, float]:
         stream = BytesIO()
         image.save(stream, format="PNG")
         try:
@@ -54,7 +84,7 @@ class FenshotBoardModel:
 
         # The recognizer reads a screenshot's piece placement. The person chooses
         # the active color later, because a still image does not encode the turn.
-        return f"{placement} w - - 0 1", confidence
+        return placement, confidence
 
 
 def create_model() -> FenshotBoardModel:
