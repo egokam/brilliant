@@ -1,0 +1,22 @@
+{
+  "name": "brilliant-chess-vision",
+  "version": "1.0.0",
+  "description": "A Telegram bot that uses Stockfish to look for unusually strong material sacrifices in PGN games and chess positions. It reports only candidates that pass the configured engine and sacrifice checks. It does not claim to reproduce Chess.com's proprietary Brilliant classification.",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build:vision": "esbuild vision/fenshot-node.ts --bundle --format=esm --platform=node --target=node20 --outfile=vision/fenshot-node.mjs",
+    "postinstall": "npm run build:vision"
+  },
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "onnxruntime-web": "^1.31.1",
+    "sharp": "^0.35.5"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "engines": {
+    "node": ">=20.9.0"
+  }
+}

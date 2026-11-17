@@ -1,0 +1,11 @@
+.env
+.env.*
+.venv/
+.tools/
+node_modules/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+data/
+tests/
+.git/
